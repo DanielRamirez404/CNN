@@ -5,6 +5,10 @@ import matplotlib.pyplot as plt
 import random
 import os
 
+# Carpeta donde se guardarán las imágenes generadas
+IMAGES_DIR = './images/generated'
+os.makedirs(IMAGES_DIR, exist_ok=True)
+
 # =============================================================================
 # MODELO CNN - ROBOT SIGUELÍNEAS CON ESP32
 # Universidad Nororiental Privada Gran Mariscal de Ayacucho
@@ -87,13 +91,20 @@ def build_dataset(num_samples_per_class):
     """
     Construye el dataset completo con `num_samples_per_class` imágenes
     por cada una de las 4 clases. Retorna arrays de imágenes y etiquetas.
+    Además guarda cada imagen como PNG en ./images/generated/<clase>/.
     """
     images, labels = [], []
     for label_idx in range(NUM_CLASSES):
-        for _ in range(num_samples_per_class):
+        class_dir = os.path.join(IMAGES_DIR, class_names[label_idx])
+        os.makedirs(class_dir, exist_ok=True)
+        for i in range(num_samples_per_class):
             img = generate_synthetic_image(label_idx)
             images.append(img)
             labels.append(label_idx)
+            # Guardar imagen en disco (valores 0-255 para PNG)
+            img_path = os.path.join(class_dir, f'{i:04d}.png')
+            plt.imsave(img_path, img.reshape(IMG_HEIGHT, IMG_WIDTH),
+                       cmap='gray', vmin=0, vmax=1)
     images = np.array(images, dtype=np.float32)
     labels = np.array(labels, dtype=np.int32)
     # Mezclar aleatoriamente el dataset
@@ -103,6 +114,7 @@ def build_dataset(num_samples_per_class):
 print("Generando dataset sintético...")
 SAMPLES_PER_CLASS = 500
 all_images, all_labels = build_dataset(SAMPLES_PER_CLASS)
+print(f"  Imágenes guardadas en     : {IMAGES_DIR}/<clase>/0000.png … {SAMPLES_PER_CLASS-1:04d}.png")
 
 # División 80% entrenamiento / 20% prueba
 split = int(len(all_images) * 0.8)
@@ -216,6 +228,9 @@ for i, image_index in enumerate(random_indexes):
 print(f"{guess_count}/{len(random_indexes)} Resultados Correctos en la Muestra")
 plt.suptitle("Predicciones del Modelo CNN - Robot Siguelíneas", fontsize=13)
 plt.subplots_adjust(hspace=0.6, wspace=0.3)
+predicciones_path = os.path.join(IMAGES_DIR, 'predicciones.png')
+plt.savefig(predicciones_path, dpi=150, bbox_inches='tight')
+print(f"Imagen guardada en: {predicciones_path}")
 plt.show()
 
 # -----------------------------------------------------------------------------
@@ -241,6 +256,9 @@ ax2.legend()
 
 plt.suptitle("Historial de Entrenamiento - CNN Siguelíneas", fontsize=13)
 plt.tight_layout()
+historial_path = os.path.join(IMAGES_DIR, 'historial_entrenamiento.png')
+plt.savefig(historial_path, dpi=150, bbox_inches='tight')
+print(f"Imagen guardada en: {historial_path}")
 plt.show()
 
 # -----------------------------------------------------------------------------
